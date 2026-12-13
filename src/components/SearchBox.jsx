@@ -13,7 +13,7 @@ export default function SearchBox({ value, onChange, shown, total }) {
           id="search-input"
           className="input search-input"
           type="search"
-          placeholder="Search titles and text"
+          placeholder="Search titles, sections, and text"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           autoComplete="off"

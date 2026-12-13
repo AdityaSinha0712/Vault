@@ -47,7 +47,7 @@ export default function ListStatus({ data, shownCount, query, role }) {
   if (shownCount === 0) {
     return (
       <StatusMessage title={`Nothing matches “${query}”.`}>
-        Search looks at titles and message text. Try fewer words, or clear the search.
+        Search looks at titles, sections, and message text. Try fewer words, or clear the search.
       </StatusMessage>
     );
   }

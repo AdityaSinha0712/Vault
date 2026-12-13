@@ -16,6 +16,7 @@ function toMessage(docSnap, index) {
     // Content is passed through untouched. No trimming or normalising anywhere.
     title: typeof data.title === 'string' ? data.title : '',
     content: typeof data.content === 'string' ? data.content : '',
+    section: typeof data.section === 'string' ? data.section.trim() : '',
     order: typeof data.order === 'number' ? data.order : 0,
     createdAt: data.createdAt?.toDate?.() ?? null,
     updatedAt: data.updatedAt?.toDate?.() ?? null,

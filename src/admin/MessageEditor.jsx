@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { describeError } from '../lib/errors.js';
+import { normalizeSection } from '../lib/format.js';
 
 export const MAX_TITLE = 120;
+export const MAX_SECTION = 80; // matches firestore.rules
 export const MAX_CONTENT = 200000; // matches firestore.rules
 
 // Exact-format rules for this editor:
@@ -14,18 +16,22 @@ export default function MessageEditor({
   idPrefix,
   heading,
   initialTitle = '',
+  initialSection = '',
   initialContent = '',
+  availableSections = [],
   submitLabel,
   onSubmit,
   onCancel,
   initialFocus = 'title',
 }) {
   const [title, setTitle] = useState(initialTitle);
+  const [section, setSection] = useState(initialSection);
   const [content, setContent] = useState(initialContent);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const formRef = useRef(null);
   const titleRef = useRef(null);
+  const sectionRef = useRef(null);
   const contentRef = useRef(null);
   const tabInserts = useRef(true);
 
@@ -52,10 +58,16 @@ export default function MessageEditor({
       titleRef.current?.focus();
       return;
     }
+    const cleanSection = normalizeSection(section);
+    if (cleanSection.length > MAX_SECTION) {
+      setError(`The section name is ${cleanSection.length} characters. Keep it to ${MAX_SECTION} or fewer.`);
+      sectionRef.current?.focus();
+      return;
+    }
     setError('');
     setSaving(true);
     try {
-      await onSubmit(title, content); // parent closes the editor on success
+      await onSubmit(title, content, cleanSection); // parent closes the editor on success
     } catch (err) {
       setError(`Couldn't save. ${describeError(err)}`);
       setSaving(false);
@@ -91,6 +103,7 @@ export default function MessageEditor({
   const rows = Math.min(24, Math.max(6, lineCount + 1));
   const hintId = `${idPrefix}-hint`;
   const errorId = `${idPrefix}-error`;
+  const activeSection = normalizeSection(section);
 
   return (
     <form ref={formRef} className="editor" onSubmit={handleSubmit} noValidate>
@@ -112,6 +125,43 @@ export default function MessageEditor({
           autoCapitalize="off"
           spellCheck={false}
         />
+      </div>
+
+      <div className="field">
+        <label htmlFor={`${idPrefix}-section`} className="field-label">
+          Section <span className="field-optional">(optional)</span>
+        </label>
+        <input
+          ref={sectionRef}
+          id={`${idPrefix}-section`}
+          className="input"
+          type="text"
+          placeholder="e.g. Prompts, SQL, Links — or leave blank"
+          value={section}
+          onChange={(event) => setSection(event.target.value)}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+        />
+        {availableSections.length > 0 && (
+          <div className="section-chips" role="group" aria-label="Existing sections">
+            {availableSections.map((name) => {
+              const selected = activeSection === name;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className={`chip${selected ? ' is-selected' : ''}`}
+                  aria-pressed={selected}
+                  onClick={() => setSection(selected ? '' : name)}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="field">

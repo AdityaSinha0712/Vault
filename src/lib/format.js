@@ -6,12 +6,19 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
+export const UNGROUPED_KEY = '__ungrouped__';
+export const UNGROUPED_LABEL = 'Ungrouped';
+
 export function formatDate(date) {
   return date ? dateFormat.format(date) : '';
 }
 
 export function padIndex(n) {
   return String(n).padStart(2, '0');
+}
+
+export function normalizeSection(value) {
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 export function characterCount(text) {
@@ -21,8 +28,11 @@ export function characterCount(text) {
   return count;
 }
 
-export function metaLine(message) {
+export function metaLine(message, { showSection = false } = {}) {
   const parts = [];
+  if (showSection && message.section) {
+    parts.push(message.section);
+  }
   const edited =
     message.updatedAt && message.createdAt && message.updatedAt - message.createdAt > 1000;
   if (edited) parts.push(`Edited ${formatDate(message.updatedAt)}`);
@@ -33,14 +43,67 @@ export function metaLine(message) {
   return parts.join(' · ');
 }
 
-// Search matches title or content. The query is not trimmed, so searching
-// for a double space or a tab works too.
+export function getSectionNames(messages) {
+  const seen = new Set();
+  for (const m of messages) {
+    const s = normalizeSection(m.section);
+    if (s !== '') seen.add(s);
+  }
+  return Array.from(seen).sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
+  );
+}
+
+export function groupMessagesBySection(messages) {
+  const buckets = new Map();
+  const ungrouped = [];
+
+  for (const m of messages) {
+    const s = normalizeSection(m.section);
+    if (s === '') {
+      ungrouped.push(m);
+    } else {
+      let list = buckets.get(s);
+      if (!list) {
+        list = [];
+        buckets.set(s, list);
+      }
+      list.push(m);
+    }
+  }
+
+  const names = Array.from(buckets.keys()).sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
+  );
+
+  const groups = names.map((name) => ({
+    key: name,
+    name,
+    isUngrouped: false,
+    messages: buckets.get(name),
+  }));
+
+  if (ungrouped.length > 0) {
+    groups.push({
+      key: UNGROUPED_KEY,
+      name: UNGROUPED_LABEL,
+      isUngrouped: true,
+      messages: ungrouped,
+    });
+  }
+
+  return groups;
+}
+
+// Search matches title, section, or content. The query is not trimmed, so
+// searching for a double space or a tab works too.
 export function filterMessages(messages, query) {
   if (query === '') return messages;
   const needle = query.toLocaleLowerCase();
   return messages.filter(
     (m) =>
       m.title.toLocaleLowerCase().includes(needle) ||
+      (m.section && m.section.toLocaleLowerCase().includes(needle)) ||
       m.content.toLocaleLowerCase().includes(needle),
   );
 }

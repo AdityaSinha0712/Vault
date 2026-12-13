@@ -17,6 +17,11 @@ export default function AdminRow({
   editing,
   moved,
   focusRequest,
+  showSection = false,
+  availableSections = [],
+  selectable = false,
+  selected = false,
+  onToggleSelect,
   onEdit,
   onCancelEdit,
   onSave,
@@ -72,10 +77,12 @@ export default function AdminRow({
           idPrefix={`edit-${message.id}`}
           heading={`Editing ${padIndex(message.position)}`}
           initialTitle={message.title}
+          initialSection={message.section}
           initialContent={message.content}
+          availableSections={availableSections}
           submitLabel="Save changes"
           initialFocus="content"
-          onSubmit={(title, content) => onSave(message.id, title, content)}
+          onSubmit={(title, content, section) => onSave(message.id, title, content, section)}
           onCancel={onCancelEdit}
         />
       </li>
@@ -83,8 +90,23 @@ export default function AdminRow({
   }
 
   return (
-    <li className={`row${moved ? ' is-moved' : ''}`}>
-      <RowHeading message={message}>
+    <li className={`row${moved ? ' is-moved' : ''}${selected ? ' is-selected' : ''}`}>
+      <RowHeading
+        message={message}
+        showSection={showSection}
+        leading={
+          selectable ? (
+            <label className="row-select">
+              <input
+                type="checkbox"
+                checked={selected}
+                onChange={() => onToggleSelect?.(message.id)}
+                aria-label={`Select ${label}`}
+              />
+            </label>
+          ) : null
+        }
+      >
         <div className="row-reorder" role="group" aria-label={`Reorder ${label}`}>
           <button
             ref={upRef}

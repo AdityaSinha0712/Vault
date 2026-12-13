@@ -13,10 +13,11 @@ service cloud.firestore {
 
     match /messages/{messageId} {
       function isValidMessage(d) {
-        return d.keys().hasOnly(['title', 'content', 'order', 'createdAt', 'updatedAt'])
+        return d.keys().hasOnly(['title', 'content', 'section', 'order', 'createdAt', 'updatedAt'])
           && d.keys().hasAll(['title', 'content', 'order', 'createdAt', 'updatedAt'])
           && d.title is string && d.title.size() <= 120
           && d.content is string && d.content.size() > 0 && d.content.size() <= 200000
+          && (!('section' in d) || (d.section is string && d.section.size() <= 80))
           && d.order is number
           && d.createdAt is timestamp
           && d.updatedAt is timestamp;
@@ -28,7 +29,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
 
-      // Content edits set updatedAt to the server time; reorders leave it alone.
+      // Content edits set updatedAt to the server time; reorders and section changes leave it alone.
       allow update: if isValidMessage(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && (request.resource.data.updatedAt == resource.data.updatedAt
